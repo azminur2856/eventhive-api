@@ -9,37 +9,34 @@ const globalErrorHandler = (
   res: Response,
   next: NextFunction,
 ) => {
-  let statusCode = 500;
-  let message = "Internal Server Error";
-  let errors;
-
   if (err instanceof AppError) {
-    statusCode = err.statusCode;
-    message = err.message;
-    errors = err.errors;
+    res.status(err.statusCode).json({
+      success: false,
+      message: err.message,
+      errors: err.errors,
+    });
   } else if (err.type === "entity.parse.failed") {
-    statusCode = 400;
-    message = "Invalid JSON body";
+    res.status(400).json({
+      success: false,
+      message: "Invalid JSON body",
+    });
   } else if (err.code === "23505") {
-    statusCode = 409;
-    message = "Duplicate value already exists";
+    res.status(409).json({
+      success: false,
+      message: "Duplicate value already exists",
+    });
   } else if (badInputCodes.includes(err.code)) {
-    statusCode = 400;
-    message = "Invalid input data";
+    res.status(400).json({
+      success: false,
+      message: "Invalid input data",
+    });
   } else {
     console.error(err);
+    res.status(500).json({
+      success: false,
+      message: "Internal Server Error",
+    });
   }
-
-  const response: Record<string, unknown> = {
-    success: false,
-    message,
-  };
-
-  if (errors) {
-    response.errors = errors;
-  }
-
-  res.status(statusCode).json(response);
 };
 
 export default globalErrorHandler;

@@ -1,5 +1,5 @@
 import type { NextFunction, Request, Response } from "express";
-import type { ZodError, ZodType } from "zod";
+import type { ZodType } from "zod";
 import AppError from "../utils/AppError";
 import type { TErrorDetail } from "../types";
 
@@ -9,13 +9,6 @@ type TSchemas = {
   query?: ZodType;
 };
 
-const formatErrors = (error: ZodError, source: string): TErrorDetail[] => {
-  return error.issues.map((issue) => ({
-    field: issue.path.join(".") || source,
-    message: issue.message,
-  }));
-};
-
 const validateRequest = (schemas: TSchemas) => {
   return (req: Request, res: Response, next: NextFunction) => {
     const errors: TErrorDetail[] = [];
@@ -23,21 +16,27 @@ const validateRequest = (schemas: TSchemas) => {
     if (schemas.params) {
       const result = schemas.params.safeParse(req.params);
       if (!result.success) {
-        errors.push(...formatErrors(result.error, "params"));
+        result.error.issues.forEach((issue) => {
+          errors.push({ field: issue.path.join(".") || "params", message: issue.message });
+        });
       }
     }
 
     if (schemas.query) {
       const result = schemas.query.safeParse(req.query);
       if (!result.success) {
-        errors.push(...formatErrors(result.error, "query"));
+        result.error.issues.forEach((issue) => {
+          errors.push({ field: issue.path.join(".") || "query", message: issue.message });
+        });
       }
     }
 
     if (schemas.body) {
-      const result = schemas.body.safeParse(req.body ?? {});
+      const result = schemas.body.safeParse(req.body || {});
       if (!result.success) {
-        errors.push(...formatErrors(result.error, "body"));
+        result.error.issues.forEach((issue) => {
+          errors.push({ field: issue.path.join(".") || "body", message: issue.message });
+        });
       } else {
         req.body = result.data;
       }

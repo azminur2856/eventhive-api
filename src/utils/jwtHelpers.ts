@@ -1,4 +1,4 @@
-import jwt from "jsonwebtoken";
+import jwt, { type JwtPayload } from "jsonwebtoken";
 import config from "../config/env";
 import type { TAuthUser } from "../types";
 
@@ -9,7 +9,7 @@ const generateToken = (payload: TAuthUser) => {
 };
 
 const verifyToken = (token: string) => {
-  return jwt.verify(token, config.jwt_secret);
+  return jwt.verify(token, config.jwt_secret) as JwtPayload;
 };
 
 export const jwtHelpers = { generateToken, verifyToken };
