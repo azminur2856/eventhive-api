@@ -23,8 +23,14 @@ const createEventSchema = z.object({
     .min(0, "Price must be 0 or greater"),
 });
 
+const updateEventSchema = createEventSchema.partial();
+
 const searchQuerySchema = z.object({
   search: z.string().optional(),
 });
 
-export const eventValidation = { createEventSchema, searchQuerySchema };
+export const eventValidation = {
+  createEventSchema,
+  updateEventSchema,
+  searchQuerySchema,
+};

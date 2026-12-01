@@ -27,4 +27,21 @@ eventRouter.get(
   eventController.getEventById,
 );
 
+eventRouter.patch(
+  "/:id",
+  authMiddleware.verifyToken,
+  validateRequest({
+    params: idParamSchema,
+    body: eventValidation.updateEventSchema,
+  }),
+  eventController.updateEvent,
+);
+
+eventRouter.delete(
+  "/:id",
+  authMiddleware.verifyToken,
+  validateRequest({ params: idParamSchema }),
+  eventController.deleteEvent,
+);
+
 export default eventRouter;
