@@ -1,7 +1,4 @@
-type TErrorDetail = {
-  field: string;
-  message: string;
-};
+import type { TErrorDetail } from "../types";
 
 class AppError extends Error {
   constructor(
