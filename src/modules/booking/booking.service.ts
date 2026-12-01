@@ -45,4 +45,77 @@ const createBooking = async (payload: IBooking, userId: number) => {
   return result.rows[0];
 };
 
-export const bookingService = { createBooking };
+const getMyBookings = async (userId: number) => {
+  const result = await pool.query(
+    `SELECT bookings.id, bookings.tickets_booked, bookings.total_price,
+            bookings.status, bookings.created_at,
+            events.id AS event_id, events.title, events.date, events.location
+     FROM bookings
+     JOIN events ON events.id = bookings.event_id
+     WHERE bookings.attendee_id = $1
+     ORDER BY bookings.created_at DESC`,
+    [userId],
+  );
+
+  return result.rows.map((row) => ({
+    id: row.id,
+    event: {
+      id: row.event_id,
+      title: row.title,
+      date: row.date,
+      location: row.location,
+    },
+    tickets_booked: row.tickets_booked,
+    total_price: row.total_price,
+    status: row.status,
+    created_at: row.created_at,
+  }));
+};
+
+const cancelBooking = async (id: number, userId: number) => {
+  const bookingResult = await pool.query(
+    `SELECT * FROM bookings WHERE id = $1`,
+    [id],
+  );
+  const booking = bookingResult.rows[0];
+
+  if (!booking) {
+    throw new AppError(404, "Booking not found");
+  }
+
+  if (booking.attendee_id !== userId) {
+    throw new AppError(403, "You can only cancel your own bookings");
+  }
+
+  if (booking.status === "cancelled") {
+    throw new AppError(409, "Booking is already cancelled");
+  }
+
+  const eventResult = await pool.query(`SELECT date FROM events WHERE id = $1`, [
+    booking.event_id,
+  ]);
+  const event = eventResult.rows[0];
+
+  if (event.date < new Date()) {
+    throw new AppError(400, "Cannot cancel a booking after the event has started");
+  }
+
+  const result = await pool.query(
+    `UPDATE bookings
+     SET status = 'cancelled', updated_at = NOW()
+     WHERE id = $1
+     RETURNING *`,
+    [id],
+  );
+
+  await pool.query(
+    `UPDATE events
+     SET available_seats = available_seats + $1, updated_at = NOW()
+     WHERE id = $2`,
+    [booking.tickets_booked, booking.event_id],
+  );
+
+  return result.rows[0];
+};
+
+export const bookingService = { createBooking, getMyBookings, cancelBooking };
