@@ -1,7 +1,8 @@
 import { pool } from "../../config/db";
 import AppError from "../../utils/AppError";
 import { passwordHelpers } from "../../utils/passwordHelpers";
-import type { IUser } from "./auth.interface";
+import { jwtHelpers } from "../../utils/jwtHelpers";
+import type { ILoginUser, IUser } from "./auth.interface";
 
 const signup = async (payload: IUser) => {
   const { name, email, password, role = "attendee" } = payload;
@@ -26,4 +27,39 @@ const signup = async (payload: IUser) => {
   return result.rows[0];
 };
 
-export const authService = { signup };
+const login = async (payload: ILoginUser) => {
+  const { email, password } = payload;
+
+  const result = await pool.query(
+    `SELECT id, name, email, password, role FROM users WHERE email = $1`,
+    [email],
+  );
+  const user = result.rows[0];
+
+  if (!user) {
+    throw new AppError(401, "Invalid email or password");
+  }
+
+  const isPasswordMatched = await passwordHelpers.comparePassword(
+    password,
+    user.password,
+  );
+
+  if (!isPasswordMatched) {
+    throw new AppError(401, "Invalid email or password");
+  }
+
+  const token = jwtHelpers.generateToken({ id: user.id, role: user.role });
+
+  return {
+    token,
+    user: {
+      id: user.id,
+      name: user.name,
+      email: user.email,
+      role: user.role,
+    },
+  };
+};
+
+export const authService = { signup, login };

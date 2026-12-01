@@ -13,4 +13,11 @@ const signupSchema = z.object({
     .optional(),
 });
 
-export const authValidation = { signupSchema };
+const loginSchema = z.object({
+  email: z.email({ error: "A valid email is required" }),
+  password: z
+    .string({ error: "Password is required" })
+    .min(1, "Password is required"),
+});
+
+export const authValidation = { signupSchema, loginSchema };

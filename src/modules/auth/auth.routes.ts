@@ -11,4 +11,10 @@ authRouter.post(
   authController.signup,
 );
 
+authRouter.post(
+  "/login",
+  validateRequest({ body: authValidation.loginSchema }),
+  authController.login,
+);
+
 export default authRouter;
