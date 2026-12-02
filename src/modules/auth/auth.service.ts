@@ -7,9 +7,10 @@ import type { ILoginUser, IUser } from "./auth.interface";
 const signup = async (payload: IUser) => {
   const { name, email, password, role = "attendee" } = payload;
 
-  const existingUser = await pool.query(`SELECT id FROM users WHERE email = $1`, [
-    email,
-  ]);
+  const existingUser = await pool.query(
+    `SELECT id FROM users WHERE LOWER(email) = LOWER($1)`,
+    [email],
+  );
 
   if (existingUser.rows.length > 0) {
     throw new AppError(409, "Email already registered");
@@ -31,7 +32,7 @@ const login = async (payload: ILoginUser) => {
   const { email, password } = payload;
 
   const result = await pool.query(
-    `SELECT id, name, email, password, role FROM users WHERE email = $1`,
+    `SELECT id, name, email, password, role FROM users WHERE LOWER(email) = LOWER($1)`,
     [email],
   );
   const user = result.rows[0];
